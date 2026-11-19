@@ -19,5 +19,5 @@
 - `SR-002-development-environment.md` — development environment and sensitive-configuration governance (task record, Chinese).
 - `SR-014-ci-cd-rebuild-report.md` — old CI/CD removal and V3 CI rebuild, execution report (Chinese).
 - `v3-demo-complete-contract.md` — the complete V3 demo contract, including the frozen-hash reference used by the decision records.
-- `v3-s4-*.md` — V3 S4 design and rework records (dialogue guide, feature map and flows, manager time-travel concept, naming review materials and rework report, wireframes and state matrix).
+- `v3-s4-*.md` — V3 S4 design and rework records (dialogue guide, feature map and flows, manager time-travel concept, naming review materials and rework report, wireframes and state matrix) and the playable local host delivery record.
 - `v3-s4-visual-prototype/` — the visual prototype artifacts referenced by the S4 records.
