@@ -86,3 +86,62 @@ ODD_LOT_NOT_FULL_REMAINDER at D2–D4 closes.
 - Final equity = 1991.97 + 300×11 = **5291.97**.
 - B&H (cap 2500 each): alpha 200 @10.01 (2007.02), beta 2400 @1.01 (2429.02) →
   563.96 + 2200 + 2400 = **5163.96**.
+
+## H. equalSplitUnsettledCash — T+1 unsettled proceeds never enter the equal-split budget
+
+Universe `[alpha, beta, gamma]`; equal-split@1 maxPositions 2; cash 10000. Entry `close > 5`,
+exit `close < 9.80`; position stop 0.08 (thresholds: alpha 10.01×0.92 = 9.2092, never
+breached — the D3 exit is exit-signal only).
+
+- D1 close: candidates alpha, beta (gamma closes 4.50, no entry). freeSlots = 2,
+  budget/slot = 10000 ÷ 2 = 5000 → both est 10.01 → 400 shares each, cost 400×10.01 +
+  5.00 + 0.04 = 4009.04 reserved per asset; available 10000 − 8018.08 = 1981.92.
+- D2 open: both fill 400 @10.01; available 1981.92.
+- D3 close: alpha 9.50 < 9.80 → exit intent for the full 400 (9.50 > 9.2092, no stop).
+  Portfolio drawdown 600/10581.92 = 0.0567 < 0.15, no portfolio stop.
+- D4 open: alpha sells 400 @9.39 → 3756.00 − (5.00 + 0.04 + 1.88) = 3749.08 **unsettled**
+  (T+1; available stays 1981.92).
+- D4 close: gamma closes 5.50 > 5 → sole candidate (alpha closed 4.90 < 5, no re-entry).
+  freeSlots = 2 − 1 (beta) = 1; **budget = available at allocation start ÷ 1 = 1981.92** —
+  the 3749.08 unsettled is excluded. est 5.51 → floor(1981.92 / 551) = 3 → **300 shares**,
+  est cost 300×5.51 + 5.00 + 0.02 = 1658.02 reserved; available 323.90.
+  *Discriminator: had unsettled been (wrongly) added to the budget, budget = 5731.00 →
+  floor(5731.00 / 551) = 10 → 1000 shares; the frozen 300-share fill and the 1981.92
+  estimatedBudget both fail under that wrong semantics.*
+- D5 open: settle 3749.08 (available 4072.98); gamma intent executes at the actual open:
+  release 1658.02, price 5.61, budget = min(committed cap 1981.92, available 5731.00) =
+  1981.92 → still 300 shares; cost 300×5.61 + 5.00 + 0.02 = 1688.02; available 4042.98.
+- Final equity = 4042.98 + 400×10.80 + 300×5.60 = **10042.98**; return 0.004298; maxDD =
+  (10581.92 − 9981.92)/10581.92 = 0.056700485356 (D3); tradeCount 4; win rate 0/1 closed
+  batches (alpha 4009.04 → 3749.08, losing) = 0.000000000000.
+- B&H (cap 3333.33 each): alpha 300 @10.01 (3008.03), beta 300 @10.01 (3008.03), gamma
+  700 @4.51 (3162.03) → 821.91 + 300×4.80 + 300×10.80 + 700×5.60 = **9421.91** →
+  return −0.057809; excess 0.004298 − (−0.057809) = **0.062107**.
+
+## I. missingSession — a fully absent session: no evaluation/fills, intent carries forward, STALE mark
+
+Universe `[alpha, beta]`; first-come-first-served maxPerAssetCashFraction 0.50; cash
+10000. Entry `close > 5`, exit `close < 9.80`. **beta has no session at all on D3**
+(2024-01-04) — the day is absent from its snapshot, which is not a `suspended` bar.
+
+- D1 close: both signal; cap = 0.50 × 10000 = 5000 → 400 @ est 10.01 each, cost 4009.04
+  reserved per asset (intent-1 alpha, intent-2 beta); available 1981.92.
+- D2 open: both fill 400 @10.01.
+- D2 close: beta 9.50 < 9.80 → exit intent-3 for 400 (9.50 > 9.2092, no stop). alpha
+  10.50 held, no signal.
+- D3: **beta has no session** → no SessionOpened, no SignalEvaluated, no fill for beta;
+  the pending sell intent-3 carries forward untouched (reserved 400 stays). alpha
+  evaluates normally (10.50, no signal). beta MarkToMarket is STALE at last close 9.50;
+  daily beta position {total 400, sellable 0, reserved 400, unsettled 0}.
+- D4 open: intent-3 executes at beta's own next session: sell 400 @9.39 → 3756.00 −
+  (5.00 + 0.04 + 1.88) = 3749.08 unsettled.
+- D4 close: beta 4.80 < 5 → no re-entry (exit signal irrelevant at zero position); alpha
+  11.00 held. No intents.
+- D5 open: settle 3749.08 → available 5731.00. Last day, no intents.
+- Daily equity: D1 10000.00; D2 1981.92 + 400×10.50 + 400×9.50 = 9981.92; D3 9981.92
+  (beta at the stale 9.50 — identical to D2, ledger-consistent); D4 1981.92 + 3749.08 +
+  400×11.00 = 10131.00; D5 5731.00 + 400×11.00 = 10131.00.
+- Final equity = **10131.00**; return 0.013100; maxDD = (10000 − 9981.92)/10000 =
+  0.001808; tradeCount 3; win rate 0/1 closed batches (beta losing) = 0.000000000000.
+- B&H (cap 5000 each): alpha 400 @10.01 (4009.04), beta 400 @10.01 (4009.04) →
+  1981.92 + 400×11.00 + 400×4.80 = **8301.92** → return −0.169808; excess **0.182908**.

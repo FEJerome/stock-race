@@ -91,7 +91,7 @@ describe("S4 portfolio engine event ledger auditability", () => {
   });
 
   it("independently recomputes positions and equity from snapshots and fills (ledger reconciliation)", () => {
-    for (const name of ["fcfsSimultaneous", "positionStopLoss", "portfolioStop", "suspension"] as const) {
+    for (const name of ["fcfsSimultaneous", "positionStopLoss", "portfolioStop", "suspension", "equalSplitUnsettledCash", "missingSession"] as const) {
       const scenario = SCENARIOS[name]();
       const result = run(name);
       const report = result.report;
@@ -168,5 +168,71 @@ describe("S4 suspension semantics", () => {
 
     const suspendedRejection = result.report.rejections.find((rejection) => (rejection as { reason: string }).reason === "SUSPENDED");
     expect(suspendedRejection).toMatchObject({ assetId: "stock:synthetic.alpha", date: "2024-01-04", side: "sell" });
+  });
+});
+
+describe("S4 equal-split unsettled-cash budget discrimination", () => {
+  it("builds the per-slot budget from available only, never from T+1 unsettled proceeds", () => {
+    const result = run("equalSplitUnsettledCash");
+    // D4 open: alpha sells 400 @9.39 → 3749.08 sits in unsettled all day (T+1).
+    const sellFill = result.report.fills.find((fill) => (fill as { side: string }).side === "sell")!;
+    expect(sellFill).toMatchObject({ assetId: "stock:synthetic.alpha", date: "2024-01-05", quantity: "400", cashDelta: "3749.08" });
+    // D4 close allocation: gamma is the sole candidate with one free slot; the frozen
+    // estimatedBudget equals the 1981.92 available at allocation start. Including the
+    // 3749.08 unsettled would give 5731.00 and a 1000-share fill instead of 300.
+    const gammaIntent = result.events.find((event) =>
+      event.type === "OrderIntentCreated" && event.inputRefs.asset === "stock:synthetic.gamma");
+    expect(gammaIntent?.tradingDate).toBe("2024-01-05");
+    expect((gammaIntent?.payload as { estimatedBudget: string }).estimatedBudget).toBe("1981.92");
+    const gammaFill = result.report.fills.find((fill) => (fill as { assetId: string }).assetId === "stock:synthetic.gamma")!;
+    expect(gammaFill).toMatchObject({ date: "2024-01-08", price: "5.61", quantity: "300", cashDelta: "-1688.02" });
+    expect(result.report.finalEquity).toBe("10042.98");
+  });
+});
+
+describe("S4 missing-session semantics", () => {
+  it("contributes no evaluation, no fill and a STALE mark for the asset on the absent day", () => {
+    const result = run("missingSession");
+    // beta has no session at all on 2024-01-04 (absent from the snapshot, not suspended).
+    expect(result.events.some((event) => event.type === "SessionOpened" && event.tradingDate === "2024-01-04" && event.inputRefs.asset === "stock:synthetic.beta")).toBe(false);
+    expect(result.events.some((event) => event.type === "SignalEvaluated" && event.tradingDate === "2024-01-04" && event.inputRefs.asset === "stock:synthetic.beta")).toBe(false);
+    expect(result.report.fills.some((fill) => {
+      const record = fill as { assetId: string; date: string };
+      return record.assetId === "stock:synthetic.beta" && record.date === "2024-01-04";
+    })).toBe(false);
+    expect(result.report.rejections.some((rejection) => {
+      const record = rejection as { assetId: string; date: string };
+      return record.assetId === "stock:synthetic.beta" && record.date === "2024-01-04";
+    })).toBe(false);
+
+    // The other asset proceeds normally on the union calendar that day.
+    expect(result.events.some((event) => event.type === "SignalEvaluated" && event.tradingDate === "2024-01-04" && event.inputRefs.asset === "stock:synthetic.alpha")).toBe(true);
+
+    // Valuation carries the last close with an explicit STALE mark; the daily record is
+    // ledger-consistent with the D2 equity (9981.92) under that stale price.
+    const staleMark = result.events.find((event) =>
+      event.type === "MarkToMarket" && event.tradingDate === "2024-01-04" && event.inputRefs.asset === "stock:synthetic.beta");
+    expect(staleMark?.reasonCodes).toContain("STALE");
+    expect((staleMark?.payload as { close: string }).close).toBe("9.50");
+    const staleDay = result.report.daily.find((day) => day.date === "2024-01-04")!;
+    expect(staleDay.equity).toBe("9981.92");
+    expect(staleDay.positions.find((position) => position.assetId === "stock:synthetic.beta"))
+      .toMatchObject({ total: "400", sellable: "0", reserved: "400", unsettled: "0" });
+  });
+
+  it("carries the pending sell intent across the missing session into the asset's next session", () => {
+    const result = run("missingSession");
+    const intent = result.events.find((event) =>
+      event.type === "OrderIntentCreated" && event.inputRefs.asset === "stock:synthetic.beta" && event.reasonCodes.includes("SELL_NEXT_SESSION"));
+    expect(intent?.tradingDate).toBe("2024-01-03");
+    // No fill and no rejection on the absent day; the intent executes at the next session
+    // the asset actually has (2024-01-05) at that session's open.
+    const sellFill = result.report.fills.find((fill) => {
+      const record = fill as { assetId: string; side: string };
+      return record.assetId === "stock:synthetic.beta" && record.side === "sell";
+    })!;
+    expect(sellFill).toMatchObject({ date: "2024-01-05", price: "9.39", quantity: "400", cashDelta: "3749.08" });
+    expect(result.report.rejections).toEqual([]);
+    expect(result.report.finalEquity).toBe("10131.00");
   });
 });
