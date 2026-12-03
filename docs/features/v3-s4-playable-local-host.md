@@ -2,13 +2,13 @@
 
 *English delivery record, aligned with the contract chapter 12 supplement style. This file documents what was delivered and how it was verified; it is a task record, not product documentation.*
 
-> Status: delivered on branch `feat/s4-web-host` (three implementation commits on top of `main`, plus this delivery record as a fourth documentation-only commit), all acceptance checks green including the first remote CI runs, pending maintainer final visual review before merge.
+> Status: local host implementation and verification are complete, all acceptance checks are green including remote CI, and maintainer final visual review remains the hard gate before merge.
 
 ## 1. Scope and provenance
 
 Issue #55 asks for a **playable local web host** for the S4 constrained-portfolio slice: the maintainer can hire the AI manager (A YI / 阿一), run the four-cell interview, sign the authoritative readback, dispatch the signed strategy into a frozen market, watch the portfolio run as point-in-time theatre, and review the report with the sensitivity gate — entirely offline, with no real model call and no network access by default.
 
-The delivery is three implementation commits, in order (this record was committed afterwards as a fourth, documentation-only commit):
+The implementation landed in three commits, followed by documentation-only delivery and review updates:
 
 1. `7f289bb` — local host slice routes (four-cell interview sessions, `confirm-2`, persisted portfolio runs, persisted sensitivity artifacts), the hand-authored synthetic snapshot pool, the runnable dev entry (`npm run start:local`), and a portfolio CLI sharing the engine entry with the host (dual-host parity pinned by contract test).
 2. `2cd1d7f` — the playable static UI (landing, interview with the four-cell slot panel, readback signature, dispatch, theatre, review) wired to the real application APIs; no static golden numbers remain on any surface.
@@ -39,7 +39,7 @@ Simulation-only boundary is unchanged: this host never connects to live trading,
 
 ## 4. Verification record
 
-Three verification passes exist: the delivery self-check (2026-11-18), a fresh-eyes re-verification by a session that did not participate in the implementation (2026-11-19), and an independent PR review re-verification on PR #56 (2026-12-03). The first two ran at branch tip `4eac058` — the last implementation commit, made before this record existed. The third ran at the current tip `c9bb8a4` and confirmed the code surface is byte-identical to `4eac058`: the only delta is this delivery record and the README index line, so no verification claim depends on the record commit itself (the record commit is not a change to the code under test). All numbers below are from the 2026-11-19 fresh-eyes pass unless noted; the 2026-12-03 review re-ran the same checks green.
+Three verification passes exist: the delivery self-check (2026-11-18), a fresh-eyes re-verification by a session that did not participate in the implementation (2026-11-19), and an independent PR review re-verification on PR #56 (2026-12-03). The first two ran with implementation code at `4eac058`, before this record existed. The third ran with `c9bb8a4` and confirmed the code surface was byte-identical to `4eac058`: the delta at that point was only this delivery record and the README index line. Later documentation-only review edits do not alter the code under test, so no verification claim depends on a documentation commit. All numbers below are from the 2026-11-19 fresh-eyes pass unless noted; the 2026-12-03 review re-ran the same checks green.
 
 ### 4.1 Unit and contract tests (v3)
 
