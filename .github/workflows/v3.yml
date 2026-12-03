@@ -5,11 +5,13 @@ on:
     branches: [ main ]
     paths:
       - 'v3/**'
+      - 'tools/ashare-ingest/**'
       - '.github/workflows/v3.yml'
   pull_request:
     branches: [ main ]
     paths:
       - 'v3/**'
+      - 'tools/ashare-ingest/**'
       - '.github/workflows/v3.yml'
 
 jobs:
