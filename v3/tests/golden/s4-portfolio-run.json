@@ -2031,5 +2031,631 @@
       "SYNTHETIC_DEMO_ONLY_NOT_LIVE_TRADING"
     ],
     "warnings": []
+  },
+  "equalSplitUnsettledCash": {
+    "runDigest": "sha256:4b1f4a15c09ca28616804b2b77c2d3f5b2c509c3ca331b27102fd53f32625831",
+    "finalEquity": "10042.98",
+    "metrics": {
+      "cumulativeReturn": "0.004298000000",
+      "maxDrawdown": "0.056700485356",
+      "tradeCount": 4,
+      "winRate": "0.000000000000",
+      "winRateReason": null,
+      "excessReturn": "0.062107000000",
+      "excessReturnReason": null
+    },
+    "fees": {
+      "commission": "20.00",
+      "transferFee": "0.14",
+      "stampDuty": "1.88",
+      "total": "22.02"
+    },
+    "cash": {
+      "available": "4042.98",
+      "reserved": "0.00",
+      "unsettled": "0.00",
+      "receivable": "0.00",
+      "total": "4042.98"
+    },
+    "positions": [
+      {
+        "assetId": "stock:synthetic.alpha",
+        "total": "0",
+        "sellable": "0",
+        "reserved": "0",
+        "unsettled": "0"
+      },
+      {
+        "assetId": "stock:synthetic.beta",
+        "total": "400",
+        "sellable": "400",
+        "reserved": "0",
+        "unsettled": "0"
+      },
+      {
+        "assetId": "stock:synthetic.gamma",
+        "total": "300",
+        "sellable": "0",
+        "reserved": "0",
+        "unsettled": "300"
+      }
+    ],
+    "assets": [
+      {
+        "assetId": "stock:synthetic.alpha",
+        "fillCount": 2,
+        "fees": {
+          "commission": "10.00",
+          "transferFee": "0.08",
+          "stampDuty": "1.88",
+          "total": "11.96"
+        },
+        "endingPosition": {
+          "total": "0",
+          "sellable": "0",
+          "reserved": "0",
+          "unsettled": "0"
+        },
+        "positionStopLossTriggers": 0
+      },
+      {
+        "assetId": "stock:synthetic.beta",
+        "fillCount": 1,
+        "fees": {
+          "commission": "5.00",
+          "transferFee": "0.04",
+          "stampDuty": "0.00",
+          "total": "5.04"
+        },
+        "endingPosition": {
+          "total": "400",
+          "sellable": "400",
+          "reserved": "0",
+          "unsettled": "0"
+        },
+        "positionStopLossTriggers": 0
+      },
+      {
+        "assetId": "stock:synthetic.gamma",
+        "fillCount": 1,
+        "fees": {
+          "commission": "5.00",
+          "transferFee": "0.02",
+          "stampDuty": "0.00",
+          "total": "5.02"
+        },
+        "endingPosition": {
+          "total": "300",
+          "sellable": "0",
+          "reserved": "0",
+          "unsettled": "300"
+        },
+        "positionStopLossTriggers": 0
+      }
+    ],
+    "buyAndHold": {
+      "finalEquity": "9421.91",
+      "cumulativeReturn": "-0.057809000000",
+      "reason": null
+    },
+    "fills": [
+      {
+        "assetId": "stock:synthetic.alpha",
+        "date": "2024-01-03",
+        "side": "buy",
+        "price": "10.01",
+        "quantity": "400",
+        "amount": "4004.00",
+        "commission": "5.00",
+        "transferFee": "0.04",
+        "stampDuty": "0.00",
+        "fees": "5.04",
+        "cashDelta": "-4009.04"
+      },
+      {
+        "assetId": "stock:synthetic.alpha",
+        "date": "2024-01-05",
+        "side": "sell",
+        "price": "9.39",
+        "quantity": "400",
+        "amount": "3756.00",
+        "commission": "5.00",
+        "transferFee": "0.04",
+        "stampDuty": "1.88",
+        "fees": "6.92",
+        "cashDelta": "3749.08"
+      },
+      {
+        "assetId": "stock:synthetic.beta",
+        "date": "2024-01-03",
+        "side": "buy",
+        "price": "10.01",
+        "quantity": "400",
+        "amount": "4004.00",
+        "commission": "5.00",
+        "transferFee": "0.04",
+        "stampDuty": "0.00",
+        "fees": "5.04",
+        "cashDelta": "-4009.04"
+      },
+      {
+        "assetId": "stock:synthetic.gamma",
+        "date": "2024-01-08",
+        "side": "buy",
+        "price": "5.61",
+        "quantity": "300",
+        "amount": "1683.00",
+        "commission": "5.00",
+        "transferFee": "0.02",
+        "stampDuty": "0.00",
+        "fees": "5.02",
+        "cashDelta": "-1688.02"
+      }
+    ],
+    "rejections": [],
+    "daily": [
+      {
+        "date": "2024-01-02",
+        "equity": "10000.00",
+        "drawdown": "0.000000000000",
+        "cash": {
+          "available": "1981.92",
+          "reserved": "8018.08",
+          "unsettled": "0.00",
+          "receivable": "0.00",
+          "total": "10000.00"
+        },
+        "positions": [
+          {
+            "assetId": "stock:synthetic.alpha",
+            "total": "0",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "0"
+          },
+          {
+            "assetId": "stock:synthetic.beta",
+            "total": "0",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "0"
+          },
+          {
+            "assetId": "stock:synthetic.gamma",
+            "total": "0",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "0"
+          }
+        ]
+      },
+      {
+        "date": "2024-01-03",
+        "equity": "10581.92",
+        "drawdown": "0.000000000000",
+        "cash": {
+          "available": "1981.92",
+          "reserved": "0.00",
+          "unsettled": "0.00",
+          "receivable": "0.00",
+          "total": "1981.92"
+        },
+        "positions": [
+          {
+            "assetId": "stock:synthetic.alpha",
+            "total": "400",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "400"
+          },
+          {
+            "assetId": "stock:synthetic.beta",
+            "total": "400",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "400"
+          },
+          {
+            "assetId": "stock:synthetic.gamma",
+            "total": "0",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "0"
+          }
+        ]
+      },
+      {
+        "date": "2024-01-04",
+        "equity": "9981.92",
+        "drawdown": "0.056700485356",
+        "cash": {
+          "available": "1981.92",
+          "reserved": "0.00",
+          "unsettled": "0.00",
+          "receivable": "0.00",
+          "total": "1981.92"
+        },
+        "positions": [
+          {
+            "assetId": "stock:synthetic.alpha",
+            "total": "400",
+            "sellable": "0",
+            "reserved": "400",
+            "unsettled": "0"
+          },
+          {
+            "assetId": "stock:synthetic.beta",
+            "total": "400",
+            "sellable": "400",
+            "reserved": "0",
+            "unsettled": "0"
+          },
+          {
+            "assetId": "stock:synthetic.gamma",
+            "total": "0",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "0"
+          }
+        ]
+      },
+      {
+        "date": "2024-01-05",
+        "equity": "10051.00",
+        "drawdown": "0.050172369475",
+        "cash": {
+          "available": "323.90",
+          "reserved": "1658.02",
+          "unsettled": "3749.08",
+          "receivable": "0.00",
+          "total": "5731.00"
+        },
+        "positions": [
+          {
+            "assetId": "stock:synthetic.alpha",
+            "total": "0",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "0"
+          },
+          {
+            "assetId": "stock:synthetic.beta",
+            "total": "400",
+            "sellable": "400",
+            "reserved": "0",
+            "unsettled": "0"
+          },
+          {
+            "assetId": "stock:synthetic.gamma",
+            "total": "0",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "0"
+          }
+        ]
+      },
+      {
+        "date": "2024-01-08",
+        "equity": "10042.98",
+        "drawdown": "0.050930265963",
+        "cash": {
+          "available": "4042.98",
+          "reserved": "0.00",
+          "unsettled": "0.00",
+          "receivable": "0.00",
+          "total": "4042.98"
+        },
+        "positions": [
+          {
+            "assetId": "stock:synthetic.alpha",
+            "total": "0",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "0"
+          },
+          {
+            "assetId": "stock:synthetic.beta",
+            "total": "400",
+            "sellable": "400",
+            "reserved": "0",
+            "unsettled": "0"
+          },
+          {
+            "assetId": "stock:synthetic.gamma",
+            "total": "300",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "300"
+          }
+        ]
+      }
+    ],
+    "assumptions": [
+      "cn-stock-demo-fee@1",
+      "cn-stock-one-tick@1",
+      "cn-stock-settlement@1",
+      "cn-stock-report@1",
+      "equal-split@1",
+      "DIVIDEND_TAX_NOT_SIMULATED",
+      "SYNTHETIC_DEMO_ONLY_NOT_LIVE_TRADING"
+    ],
+    "warnings": []
+  },
+  "missingSession": {
+    "runDigest": "sha256:9f249e355d30b8f84372a52de2d370db802afda1358fe484d248dade9e6d6442",
+    "finalEquity": "10131.00",
+    "metrics": {
+      "cumulativeReturn": "0.013100000000",
+      "maxDrawdown": "0.001808000000",
+      "tradeCount": 3,
+      "winRate": "0.000000000000",
+      "winRateReason": null,
+      "excessReturn": "0.182908000000",
+      "excessReturnReason": null
+    },
+    "fees": {
+      "commission": "15.00",
+      "transferFee": "0.12",
+      "stampDuty": "1.88",
+      "total": "17.00"
+    },
+    "cash": {
+      "available": "5731.00",
+      "reserved": "0.00",
+      "unsettled": "0.00",
+      "receivable": "0.00",
+      "total": "5731.00"
+    },
+    "positions": [
+      {
+        "assetId": "stock:synthetic.alpha",
+        "total": "400",
+        "sellable": "400",
+        "reserved": "0",
+        "unsettled": "0"
+      },
+      {
+        "assetId": "stock:synthetic.beta",
+        "total": "0",
+        "sellable": "0",
+        "reserved": "0",
+        "unsettled": "0"
+      }
+    ],
+    "assets": [
+      {
+        "assetId": "stock:synthetic.alpha",
+        "fillCount": 1,
+        "fees": {
+          "commission": "5.00",
+          "transferFee": "0.04",
+          "stampDuty": "0.00",
+          "total": "5.04"
+        },
+        "endingPosition": {
+          "total": "400",
+          "sellable": "400",
+          "reserved": "0",
+          "unsettled": "0"
+        },
+        "positionStopLossTriggers": 0
+      },
+      {
+        "assetId": "stock:synthetic.beta",
+        "fillCount": 2,
+        "fees": {
+          "commission": "10.00",
+          "transferFee": "0.08",
+          "stampDuty": "1.88",
+          "total": "11.96"
+        },
+        "endingPosition": {
+          "total": "0",
+          "sellable": "0",
+          "reserved": "0",
+          "unsettled": "0"
+        },
+        "positionStopLossTriggers": 0
+      }
+    ],
+    "buyAndHold": {
+      "finalEquity": "8301.92",
+      "cumulativeReturn": "-0.169808000000",
+      "reason": null
+    },
+    "fills": [
+      {
+        "assetId": "stock:synthetic.alpha",
+        "date": "2024-01-03",
+        "side": "buy",
+        "price": "10.01",
+        "quantity": "400",
+        "amount": "4004.00",
+        "commission": "5.00",
+        "transferFee": "0.04",
+        "stampDuty": "0.00",
+        "fees": "5.04",
+        "cashDelta": "-4009.04"
+      },
+      {
+        "assetId": "stock:synthetic.beta",
+        "date": "2024-01-03",
+        "side": "buy",
+        "price": "10.01",
+        "quantity": "400",
+        "amount": "4004.00",
+        "commission": "5.00",
+        "transferFee": "0.04",
+        "stampDuty": "0.00",
+        "fees": "5.04",
+        "cashDelta": "-4009.04"
+      },
+      {
+        "assetId": "stock:synthetic.beta",
+        "date": "2024-01-05",
+        "side": "sell",
+        "price": "9.39",
+        "quantity": "400",
+        "amount": "3756.00",
+        "commission": "5.00",
+        "transferFee": "0.04",
+        "stampDuty": "1.88",
+        "fees": "6.92",
+        "cashDelta": "3749.08"
+      }
+    ],
+    "rejections": [],
+    "daily": [
+      {
+        "date": "2024-01-02",
+        "equity": "10000.00",
+        "drawdown": "0.000000000000",
+        "cash": {
+          "available": "1981.92",
+          "reserved": "8018.08",
+          "unsettled": "0.00",
+          "receivable": "0.00",
+          "total": "10000.00"
+        },
+        "positions": [
+          {
+            "assetId": "stock:synthetic.alpha",
+            "total": "0",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "0"
+          },
+          {
+            "assetId": "stock:synthetic.beta",
+            "total": "0",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "0"
+          }
+        ]
+      },
+      {
+        "date": "2024-01-03",
+        "equity": "9981.92",
+        "drawdown": "0.001808000000",
+        "cash": {
+          "available": "1981.92",
+          "reserved": "0.00",
+          "unsettled": "0.00",
+          "receivable": "0.00",
+          "total": "1981.92"
+        },
+        "positions": [
+          {
+            "assetId": "stock:synthetic.alpha",
+            "total": "400",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "400"
+          },
+          {
+            "assetId": "stock:synthetic.beta",
+            "total": "400",
+            "sellable": "0",
+            "reserved": "400",
+            "unsettled": "0"
+          }
+        ]
+      },
+      {
+        "date": "2024-01-04",
+        "equity": "9981.92",
+        "drawdown": "0.001808000000",
+        "cash": {
+          "available": "1981.92",
+          "reserved": "0.00",
+          "unsettled": "0.00",
+          "receivable": "0.00",
+          "total": "1981.92"
+        },
+        "positions": [
+          {
+            "assetId": "stock:synthetic.alpha",
+            "total": "400",
+            "sellable": "400",
+            "reserved": "0",
+            "unsettled": "0"
+          },
+          {
+            "assetId": "stock:synthetic.beta",
+            "total": "400",
+            "sellable": "0",
+            "reserved": "400",
+            "unsettled": "0"
+          }
+        ]
+      },
+      {
+        "date": "2024-01-05",
+        "equity": "10131.00",
+        "drawdown": "0.000000000000",
+        "cash": {
+          "available": "1981.92",
+          "reserved": "0.00",
+          "unsettled": "3749.08",
+          "receivable": "0.00",
+          "total": "5731.00"
+        },
+        "positions": [
+          {
+            "assetId": "stock:synthetic.alpha",
+            "total": "400",
+            "sellable": "400",
+            "reserved": "0",
+            "unsettled": "0"
+          },
+          {
+            "assetId": "stock:synthetic.beta",
+            "total": "0",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "0"
+          }
+        ]
+      },
+      {
+        "date": "2024-01-08",
+        "equity": "10131.00",
+        "drawdown": "0.000000000000",
+        "cash": {
+          "available": "5731.00",
+          "reserved": "0.00",
+          "unsettled": "0.00",
+          "receivable": "0.00",
+          "total": "5731.00"
+        },
+        "positions": [
+          {
+            "assetId": "stock:synthetic.alpha",
+            "total": "400",
+            "sellable": "400",
+            "reserved": "0",
+            "unsettled": "0"
+          },
+          {
+            "assetId": "stock:synthetic.beta",
+            "total": "0",
+            "sellable": "0",
+            "reserved": "0",
+            "unsettled": "0"
+          }
+        ]
+      }
+    ],
+    "assumptions": [
+      "cn-stock-demo-fee@1",
+      "cn-stock-one-tick@1",
+      "cn-stock-settlement@1",
+      "cn-stock-report@1",
+      "first-come-first-served@1",
+      "DIVIDEND_TAX_NOT_SIMULATED",
+      "SYNTHETIC_DEMO_ONLY_NOT_LIVE_TRADING"
+    ],
+    "warnings": []
   }
 }

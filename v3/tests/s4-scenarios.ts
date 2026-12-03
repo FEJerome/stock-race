@@ -194,6 +194,77 @@ export function scenarioOddLotExit(): PortfolioScenario {
   return preparePortfolioScenario({ strategy, snapshots: [alpha, beta], ...RANGE, initialCash: "5000.00" });
 }
 
+/**
+ * H: equal-split budget discriminator — the D4 sell proceeds sit in T+1 unsettled when the
+ * D4 close allocation runs; the per-slot budget must be built from `available` (1981.92)
+ * only. Had unsettled been included the budget would be 5731.00 and gamma's fill would be
+ * 1000 shares instead of the frozen 300 (see s4-portfolio-hand-calc.md §H).
+ */
+export function scenarioEqualSplitUnsettledCash(): PortfolioScenario {
+  const alpha = buildSnapshot(ALPHA, [
+    { date: D1, open: "10.00", close: "10.00" },
+    { date: D2, open: "10.00", close: "11.00" },
+    { date: D3, open: "11.00", close: "9.50" },
+    { date: D4, open: "9.40", close: "4.90" },
+    { date: D5, open: "4.80", close: "4.80" },
+  ]);
+  const beta = buildSnapshot(BETA, [
+    { date: D1, open: "10.00", close: "10.00" },
+    { date: D2, open: "10.00", close: "10.50" },
+    { date: D3, open: "10.50", close: "10.50" },
+    { date: D4, open: "10.50", close: "10.80" },
+    { date: D5, open: "10.80", close: "10.80" },
+  ]);
+  const gamma = buildSnapshot(GAMMA, [
+    { date: D1, open: "4.50", close: "4.50" },
+    { date: D2, open: "4.50", close: "4.60" },
+    { date: D3, open: "4.60", close: "4.60" },
+    { date: D4, open: "5.50", close: "5.50" },
+    { date: D5, open: "5.60", close: "5.60" },
+  ]);
+  const strategy = buildDraft({
+    assets: [ALPHA, BETA, GAMMA],
+    entry: entryAbove("5"),
+    exits: exitBelow("9.80"),
+    positionStopLossFraction: "0.08",
+    portfolioStopFraction: "0.15",
+    allocation: { template: "equal-split@1", params: { maxPositions: 2 } },
+  });
+  return preparePortfolioScenario({ strategy, snapshots: [alpha, beta, gamma], ...RANGE, initialCash: "10000.00" });
+}
+
+/**
+ * I: missing-session discriminator — beta has no session at all on D3 (the date is absent
+ * from its snapshot; this is not a `suspended` bar). D3 must contribute no evaluation and
+ * no fill for beta, the pending sell intent carries forward to beta's own next session
+ * (fills D4), beta is marked STALE at its last close, and alpha proceeds normally.
+ */
+export function scenarioMissingSession(): PortfolioScenario {
+  const alpha = buildSnapshot(ALPHA, [
+    { date: D1, open: "10.00", close: "10.00" },
+    { date: D2, open: "10.00", close: "10.50" },
+    { date: D3, open: "10.50", close: "10.50" },
+    { date: D4, open: "10.50", close: "11.00" },
+    { date: D5, open: "11.00", close: "11.00" },
+  ]);
+  const beta = buildSnapshot(BETA, [
+    { date: D1, open: "10.00", close: "10.00" },
+    { date: D2, open: "10.00", close: "9.50" },
+    // D3 (2024-01-04) intentionally absent: a fully missing session, not a suspension.
+    { date: D4, open: "9.40", close: "4.80" },
+    { date: D5, open: "4.80", close: "4.80" },
+  ]);
+  const strategy = buildDraft({
+    assets: [ALPHA, BETA],
+    entry: entryAbove("5"),
+    exits: exitBelow("9.80"),
+    positionStopLossFraction: "0.08",
+    portfolioStopFraction: "0.15",
+    allocation: { template: "first-come-first-served@1", params: { maxPerAssetCashFraction: "0.50" } },
+  });
+  return preparePortfolioScenario({ strategy, snapshots: [alpha, beta], ...RANGE, initialCash: "10000.00" });
+}
+
 export const SCENARIOS = {
   fcfsSimultaneous: scenarioFcfsSimultaneous,
   equalSplitSlots: scenarioEqualSplitSlots,
@@ -202,4 +273,6 @@ export const SCENARIOS = {
   portfolioStop: scenarioPortfolioStop,
   suspension: scenarioSuspension,
   oddLotExit: scenarioOddLotExit,
+  equalSplitUnsettledCash: scenarioEqualSplitUnsettledCash,
+  missingSession: scenarioMissingSession,
 } as const;
