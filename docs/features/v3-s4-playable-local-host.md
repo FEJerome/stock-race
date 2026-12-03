@@ -2,13 +2,13 @@
 
 *English delivery record, aligned with the contract chapter 12 supplement style. This file documents what was delivered and how it was verified; it is a task record, not product documentation.*
 
-> Status: delivered on branch `feat/s4-web-host` (three commits on top of `main`), all acceptance checks green, pending maintainer final visual review before merge.
+> Status: delivered on branch `feat/s4-web-host` (three implementation commits on top of `main`, plus this delivery record as a fourth documentation-only commit), all acceptance checks green including the first remote CI runs, pending maintainer final visual review before merge.
 
 ## 1. Scope and provenance
 
 Issue #55 asks for a **playable local web host** for the S4 constrained-portfolio slice: the maintainer can hire the AI manager (A YI / 阿一), run the four-cell interview, sign the authoritative readback, dispatch the signed strategy into a frozen market, watch the portfolio run as point-in-time theatre, and review the report with the sensitivity gate — entirely offline, with no real model call and no network access by default.
 
-The delivery is three commits, in order:
+The delivery is three implementation commits, in order (this record was committed afterwards as a fourth, documentation-only commit):
 
 1. `7f289bb` — local host slice routes (four-cell interview sessions, `confirm-2`, persisted portfolio runs, persisted sensitivity artifacts), the hand-authored synthetic snapshot pool, the runnable dev entry (`npm run start:local`), and a portfolio CLI sharing the engine entry with the host (dual-host parity pinned by contract test).
 2. `2cd1d7f` — the playable static UI (landing, interview with the four-cell slot panel, readback signature, dispatch, theatre, review) wired to the real application APIs; no static golden numbers remain on any surface.
@@ -39,7 +39,7 @@ Simulation-only boundary is unchanged: this host never connects to live trading,
 
 ## 4. Verification record
 
-Two independent verification passes exist: the delivery self-check (2026-11-18) and a fresh-eyes re-verification by a session that did not participate in the implementation (2026-11-19). Both ran on the same branch tip `4eac058`; all numbers below are from the re-verification pass unless noted.
+Three verification passes exist: the delivery self-check (2026-11-18), a fresh-eyes re-verification by a session that did not participate in the implementation (2026-11-19), and an independent PR review re-verification on PR #56 (2026-12-03). The first two ran at branch tip `4eac058` — the last implementation commit, made before this record existed. The third ran at the current tip `c9bb8a4` and confirmed the code surface is byte-identical to `4eac058`: the only delta is this delivery record and the README index line, so no verification claim depends on the record commit itself (the record commit is not a change to the code under test). All numbers below are from the 2026-11-19 fresh-eyes pass unless noted; the 2026-12-03 review re-ran the same checks green.
 
 ### 4.1 Unit and contract tests (v3)
 
@@ -48,6 +48,7 @@ Two independent verification passes exist: the delivery self-check (2026-11-18) 
 
 ### 4.2 Browser-level acceptance (v3-e2e)
 
+- Prerequisite: the spec recomputes the digests independently by importing v3's canonical digest implementation cross-package (`../../v3/core/strategy/canonical/digest.js`, which resolves `@noble/hashes` from v3's own install), so `npm ci` in `v3` must run before installing and running `v3-e2e`.
 - Clean-room setup: `npm ci` in `v3-e2e`, Chromium already present (`npx playwright install chromium` a no-op).
 - `npx playwright test`: **1/1 spec passed** (~9.4s) on a real Chromium, zero-network, against the same `npm run start:local` entry the maintainer uses, driven by the deterministic fake and the synthetic pool.
 - The spec asserts a **three-way ledger reconciliation**: on-screen values ⇔ the persisted run API ⇔ independently recomputed `eventDigest` / `reportDigest` via the canonical digest path; every ledger fill and rejection appears exactly once on screen, and the screen shows **no trade absent from the engine ledger**.
@@ -67,6 +68,10 @@ With the host started on port 4173 against an isolated temporary data root (the 
 
 No real model was called at any point; the driver badge and `adapterInfo` reported the deterministic fake throughout.
 
+### 4.4 Remote CI runs (first run, 2026-12-03)
+
+Both path-filtered workflows have now run remotely for the first time on this branch and passed: `V3 E2E` run 47055753628 (job 144078556985, success, report uploaded as a CI artifact) and `V3 CI` run 47055753241 (job 144078556855, success).
+
 ## 5. Design decisions and deferred items
 
 - **Fake injection seam.** The runnable dev entry wires the deterministic fake exclusively through the existing `testOverrides` seam; the fake-import guard test names `dev-entry.ts` as the single maintainer-approved carve-out, and the production composition path still accepts no fake.
@@ -78,6 +83,5 @@ No real model was called at any point; the driver badge and `adapterInfo` report
 ## 6. What remains outside this delivery
 
 - Maintainer final visual review (hard gate before merge).
-- First remote run of the `v3-e2e` workflow (path-filtered; report uploaded as a CI artifact).
 - Real-model window (`--real`): separate maintainer authorization; the entry exists and is off by default.
 - Real A-share play-through: available to the maintainer locally by importing snapshots via the PR #47 importer into `.local/v3-data` and dispatching against those digests; not part of the committed slice.
