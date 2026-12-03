@@ -136,8 +136,9 @@ def build_import_manifest(
     reconcile_report: str,
     selection_rationale: str,
     selected_at: str,
+    supplements: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    return {
+    manifest: dict[str, Any] = {
         "snapshotDigest": DIGEST_PLACEHOLDER,  # overwritten by the TS materializer
         "assetId": code.asset_id,
         "fixedRange": {"start": range_start, "end": range_end},
@@ -150,3 +151,8 @@ def build_import_manifest(
         "selectedAt": selected_at,
         "notes": CALENDAR_ASSUMPTION_NOTE,
     }
+    # Key omitted entirely when unused, so manifests of non-supplemented
+    # assets stay byte-identical to the pre-supplement format.
+    if supplements:
+        manifest["supplements"] = supplements
+    return manifest

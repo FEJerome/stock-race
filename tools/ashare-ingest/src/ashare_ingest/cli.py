@@ -8,6 +8,7 @@ import secrets
 import sys
 import time
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 
 from . import __version__
@@ -15,13 +16,20 @@ from .clean.adjust import apply_signal_prices, compute_daily_factors
 from .clean.calendar import operate_years, trading_days
 from .clean.corporate_actions import map_corporate_actions
 from .clean.reconcile import blocking_issues_from_report, reconcile_all
-from .clean.sessions import build_sessions
+from .clean.sessions import QualityIssue, build_sessions
 from .clean.snapshot_build import (
     SourceRef,
+    _safe_name,
     build_import_manifest,
     build_prepared_snapshot,
     dump_json_bytes,
     write_prepared_snapshot,
+)
+from .clean.supplements import (
+    SupplementError,
+    apply_supplements,
+    load_supplement_pack,
+    supplement_manifest_record,
 )
 from .codes import normalize_code
 from .config import (
@@ -225,6 +233,7 @@ def cmd_build(args: argparse.Namespace) -> int:
     run_dir = Path(args.raw_dir)
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
     run_id = manifest["importRunId"]
+    supplements_dir = Path(args.supplements_dir) if args.supplements_dir else data_root / "supplements"
 
     calendar_header, calendar_rows = read_csv(
         next(run_dir.glob(f"bs-trade-dates-{_range_tag(args.start, args.end)}.csv"))
@@ -237,6 +246,8 @@ def cmd_build(args: argparse.Namespace) -> int:
     reports_dir.mkdir(parents=True, exist_ok=True)
     prepared_dir = data_root / "prepared"
     prepared_dir.mkdir(parents=True, exist_ok=True)
+
+    report_name = f"reconcile-{run_id}{args.report_suffix}.md"
 
     report_lines: list[str] = [
         f"# Reconcile report — run {run_id}",
@@ -263,6 +274,31 @@ def cmd_build(args: argparse.Namespace) -> int:
             raw["dividend_rows"],
             range_start=args.start, range_end=args.end, session_dates=session_dates,
         )
+
+        # Auditable corporate-action supplements (Issue #48): the only channel
+        # for primary-source gaps or exchange reference-price bases. An invalid
+        # pack blocks the stock with an issue instead of crashing the run.
+        pack = None
+        reference_bases: dict[str, Decimal] = {}
+        supplemented_ex_dates: set[str] = set()
+        supplement_issues: list[QualityIssue] = []
+        pack_path = supplements_dir / f"{_safe_name(code.asset_id)}.json"
+        if pack_path.is_file():
+            try:
+                pack = load_supplement_pack(pack_path, data_root)
+            except SupplementError as error:
+                supplement_issues.append(QualityIssue(
+                    "SUPPLEMENT_INVALID", True,
+                    f"supplement pack {pack_path.name} rejected: {error}",
+                ))
+            else:
+                actions, reference_bases, supplement_issues, supplemented_list = apply_supplements(
+                    actions, pack,
+                    range_start=args.start, range_end=args.end, session_dates=session_dates,
+                )
+                supplemented_ex_dates = set(supplemented_list)
+        action_issues = action_issues + supplement_issues
+
         factors, factor_issues = compute_daily_factors(actions, session_result.sessions, range_end=args.end)
 
         report = reconcile_all(
@@ -271,6 +307,7 @@ def cmd_build(args: argparse.Namespace) -> int:
             ak_dividend_rows=raw["ak_dividend"], actions=actions,
             sessions=session_result.sessions, factors=factors,
             range_start=args.start, range_end=args.end,
+            reference_bases=reference_bases, supplemented_ex_dates=supplemented_ex_dates,
         )
 
         issues = list(session_result.issues) + action_issues + factor_issues
@@ -279,13 +316,14 @@ def cmd_build(args: argparse.Namespace) -> int:
         conclusion = "BLOCKED" if blocking or not report.passed else "PASS"
 
         trading_count = sum(1 for s in session_result.sessions if s.status == "trading")
+        supplements_note = f"; supplements applied on {sorted(supplemented_ex_dates)}" if supplemented_ex_dates else ""
         report_lines += [
             f"## {code.asset_id} ({basic.get('code_name', digits)})",
             "",
             f"- sessions: {len(session_result.sessions)} total / {trading_count} trading / "
             f"{len(session_result.suspended_dates)} suspended / "
             f"{len(session_result.sessions) - trading_count - len(session_result.suspended_dates)} missing",
-            f"- corporate actions: {len(actions)} entry(ies); factors on {sorted(factors)}",
+            f"- corporate actions: {len(actions)} entry(ies); factors on {sorted(factors)}{supplements_note}",
             f"- conclusion: **{conclusion}**",
             "",
             "| check | result | detail |",
@@ -343,16 +381,17 @@ def cmd_build(args: argparse.Namespace) -> int:
         import_manifest = build_import_manifest(
             code=code, range_start=args.start, range_end=args.end, import_run_id=run_id,
             raw_inputs=raw_inputs,
-            reconcile_report=f"reports/reconcile-{run_id}.md",
+            reconcile_report=f"reports/{report_name}",
             selection_rationale=SELECTION_RATIONALE,
             selected_at=datetime.now().astimezone().strftime("%Y-%m-%d"),
+            supplements=[supplement_manifest_record(pack)] if pack is not None else None,
         )
         manifest_path = prepared_dir / f"{prepared_path.name.replace('.prepared.json', '.import-manifest.json')}"
         manifest_path.write_bytes(dump_json_bytes(import_manifest))
         print(f"[build] {code.asset_id}: prepared -> {prepared_path}")
         print(f"[build] {code.asset_id}: import-manifest -> {manifest_path}")
 
-    report_path = reports_dir / f"reconcile-{run_id}.md"
+    report_path = reports_dir / report_name
     report_path.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
     print(f"[build] report: {report_path}")
     if blocked_any:
@@ -395,19 +434,32 @@ def cmd_verify_real(args: argparse.Namespace) -> int:
             if snapshot.get("digest") != digest:
                 problems.append("snapshot.json embedded digest mismatch (rerun import-snapshot to recompute)")
         if manifest is not None:
+            from .raw.archive import sha256_file
+
             run_dir = data_root / "raw" / manifest["importRunId"]
             for raw_input in manifest.get("rawInputs", []):
                 raw_path = run_dir / raw_input["rawFile"]
                 if not raw_path.exists():
                     problems.append(f"raw input missing: {raw_path}")
                     continue
-                from .raw.archive import sha256_file
-
                 if sha256_file(raw_path) != raw_input["rawSha256"]:
                     problems.append(f"raw input hash mismatch: {raw_input['rawFile']}")
             report_path = data_root / manifest.get("reconcileReport", "")
             if not report_path.exists():
                 problems.append(f"reconcile report missing: {manifest.get('reconcileReport')}")
+            for supplement in manifest.get("supplements", []):
+                sup_path = data_root / supplement["file"]
+                if not sup_path.exists():
+                    problems.append(f"supplement file missing: {supplement['file']}")
+                elif sha256_file(sup_path) != supplement["sha256"]:
+                    problems.append(f"supplement file hash mismatch: {supplement['file']}")
+                for entry in supplement.get("entries", []):
+                    for evidence in entry.get("evidence", []):
+                        ev_path = data_root / evidence["file"]
+                        if not ev_path.exists():
+                            problems.append(f"supplement evidence missing: {evidence['file']}")
+                        elif sha256_file(ev_path) != evidence["sha256"]:
+                            problems.append(f"supplement evidence hash mismatch: {evidence['file']}")
         status = "PASS" if not problems else "FAIL"
         overall_ok = overall_ok and not problems
         print(f"[verify-real] {snapshot_dir.name}: {status}")
@@ -432,6 +484,16 @@ def main(argv: list[str] | None = None) -> int:
     build_parser.add_argument("--data-root", required=True)
     build_parser.add_argument("--start", required=True)
     build_parser.add_argument("--end", required=True)
+    build_parser.add_argument(
+        "--supplements-dir", default=None,
+        help="auditable corporate-action supplement directory (default: <data-root>/supplements); "
+             "a missing directory means no supplements, i.e. pre-supplement behavior",
+    )
+    build_parser.add_argument(
+        "--report-suffix", default="",
+        help="suffix for the reconcile report filename, e.g. '-supplements', so a re-run "
+             "never overwrites an earlier report referenced by frozen manifests",
+    )
     build_parser.set_defaults(func=cmd_build)
 
     verify_parser = sub.add_parser("verify-real", help="offline snapshot<->manifest<->raw chain check")
