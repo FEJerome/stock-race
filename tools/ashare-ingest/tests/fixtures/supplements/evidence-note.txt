@@ -1,0 +1,4 @@
+Hand-authored miniature evidence note for supplement loader tests.
+It stands in for an archived announcement PDF; the loader only verifies the
+sha256 of whatever file the supplement entry points at, so this text file is
+sufficient to exercise the hash-verification path without real market data.

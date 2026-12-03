@@ -95,3 +95,75 @@ def test_verify_real_reports_missing_snapshots(tmp_path):
     bad_digest_dir = data_root / "snapshots" / ("sha256_" + "f" * 64)
     bad_digest_dir.mkdir()
     assert main(["verify-real", "--data-root", str(data_root)]) == 1
+
+
+def test_pending_supplement_blocks_build(tmp_path):
+    """A supplement without released authorization must keep the stock BLOCKED."""
+    import json
+    import shutil
+
+    from conftest import assemble_run_dir
+
+    from ashare_ingest.raw.archive import sha256_file
+
+    run_dir = assemble_run_dir(tmp_path, "mini-pass")
+    data_root = tmp_path / "v3-data"
+    evidence = data_root / "raw" / "evidence-run" / "evidence-note.txt"
+    evidence.parent.mkdir(parents=True)
+    shutil.copy2(
+        Path(__file__).parent / "fixtures" / "supplements" / "evidence-note.txt", evidence,
+    )
+    supplements_dir = data_root / "supplements"
+    supplements_dir.mkdir()
+    (supplements_dir / "stock_cn-a.sh.600519.json").write_text(json.dumps({
+        "version": 1,
+        "assetId": "stock:cn-a.sh.600519",
+        "entries": [{
+            "kind": "missing-action",
+            "exDate": "2024-03-06",
+            "reason": "fixture pending entry",
+            "action": {
+                "type": "cashDividend",
+                "recordDate": "2024-03-05",
+                "exDate": "2024-03-06",
+                "payDate": "2024-03-06",
+                "cashPerShare": "0.125",
+            },
+            "evidence": [{
+                "file": "raw/evidence-run/evidence-note.txt",
+                "sha256": sha256_file(evidence),
+                "url": "https://example.invalid/announcement.pdf",
+                "capturedAt": "2024-03-08T00:00:00Z",
+            }],
+            "authorization": {"reference": "fixture", "status": "pending-review"},
+        }],
+    }), encoding="utf-8")
+
+    code = main([
+        "build",
+        "--raw-dir", str(run_dir),
+        "--data-root", str(data_root),
+        "--start", START,
+        "--end", END,
+    ])
+    assert code == 1
+    assert not list((data_root / "prepared").glob("*.prepared.json"))
+    report = next((data_root / "reports").glob("reconcile-*.md"))
+    text = report.read_text(encoding="utf-8")
+    assert "SUPPLEMENT_INVALID" in text
+    assert "**BLOCKED**" in text
+
+
+def test_report_suffix_preserves_earlier_report(tmp_path):
+    from conftest import assemble_run_dir
+
+    run_dir = assemble_run_dir(tmp_path, "mini-pass")
+    data_root = tmp_path / "v3-data"
+    base = ["build", "--raw-dir", str(run_dir), "--data-root", str(data_root),
+            "--start", START, "--end", END]
+    assert main(base) == 0
+    original = (data_root / "reports" / "reconcile-20240308T000000Z-test.md").read_bytes()
+    assert main(base + ["--report-suffix=-rerun"]) == 0
+    rerun = data_root / "reports" / "reconcile-20240308T000000Z-test-rerun.md"
+    assert rerun.exists()
+    assert (data_root / "reports" / "reconcile-20240308T000000Z-test.md").read_bytes() == original

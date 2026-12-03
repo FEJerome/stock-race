@@ -115,8 +115,10 @@ def reconcile_dividends(
     *,
     range_start: str,
     range_end: str,
+    supplemented_ex_dates: set[str] | None = None,
 ) -> CheckResult:
     """Cross-check cash dividends (ak 派息 is per 10 shares -> /10 per share)."""
+    supplemented_ex_dates = supplemented_ex_dates or set()
     cash_actions = [a for a in actions if isinstance(a, CashDividendAction)]
     bonus_actions = [a for a in actions if isinstance(a, BonusIssueAction)]
     ak_by_ex = {(row.get("除权除息日") or "").strip(): row for row in ak_dividend_rows}
@@ -162,10 +164,13 @@ def reconcile_dividends(
         )
         if (ak_cash > 0 or ak_bonus > 0) and ex_date not in bs_ex_dates:
             mismatches.append(f"{ex_date}: ak dividend has no baostock action")
+    note = ""
+    if supplemented_ex_dates:
+        note = f"; supplemented ex-dates cross-checked identically: {sorted(supplemented_ex_dates)}"
     return CheckResult(
         "cash dividend cross-check (ak 派息/10 = per share)",
         not mismatches,
-        f"checked={len(cash_actions)} cash + {len(bonus_actions)} bonus action(s); mismatches={mismatches[:10]}",
+        f"checked={len(cash_actions)} cash + {len(bonus_actions)} bonus action(s); mismatches={mismatches[:10]}{note}",
     )
 
 
@@ -173,8 +178,17 @@ def reconcile_preclose(
     bs_rows: list[dict[str, str]],
     actions: list[CorporateAction],
     sessions: list[Session],
+    reference_bases: dict[str, Decimal] | None = None,
 ) -> CheckResult:
-    """| (C_prev(e) - cash) / (1 + ratio) - bs_preclose(e) | <= 0.005 per ex-date."""
+    """| (C_prev(e) - cash) / (1 + ratio) - bs_preclose(e) | <= 0.005 per ex-date.
+
+    The cash basis is the combined nominal pre-tax dividend by default. When a
+    released differentiated-dividend supplement supplies an exchange
+    reference-price basis (virtual per-share cash, e.g. issuer repurchase
+    account excluded from participation), that exact recomputed value replaces
+    the nominal cash for the sentinel only; the tolerance never changes.
+    """
+    reference_bases = reference_bases or {}
     bs_by_date = {row["date"]: row for row in bs_rows}
     combined: dict[str, tuple[Decimal, Decimal]] = {}
     for action in actions:
@@ -186,12 +200,17 @@ def reconcile_preclose(
         combined[action.ex_date] = (cash, ratio)
 
     breaches: list[str] = []
+    virtual_notes: list[str] = []
     checked = 0
     for ex_date in sorted(combined):
         row = bs_by_date.get(ex_date)
         if row is None:
             continue
         cash, ratio = combined[ex_date]
+        basis = reference_bases.get(ex_date)
+        if basis is not None:
+            cash = basis
+            virtual_notes.append(f"{ex_date}(virtual={basis:.6f})")
         prior = [Decimal(s.bar.close) for s in sessions
                  if s.status == "trading" and s.bar and s.date < ex_date]
         if not prior:
@@ -201,10 +220,13 @@ def reconcile_preclose(
         actual = Decimal(row["preclose"])
         if abs(theoretical - actual) > PRECLOSE_TOLERANCE_YUAN:
             breaches.append(f"{ex_date}: theoretical={theoretical} preclose={actual}")
+    detail = f"checked={checked} ex-date(s); breaches={breaches}"
+    if virtual_notes:
+        detail += f"; exchange reference-price basis from released supplements: {virtual_notes}"
     return CheckResult(
         "preclose arithmetic tolerance 0.005",
         not breaches,
-        f"checked={checked} ex-date(s); breaches={breaches}",
+        detail,
     )
 
 
@@ -261,14 +283,20 @@ def reconcile_all(
     factors: dict[str, Decimal],
     range_start: str,
     range_end: str,
+    reference_bases: dict[str, Decimal] | None = None,
+    supplemented_ex_dates: set[str] | None = None,
 ) -> ReconcileReport:
     report = ReconcileReport(asset_id=asset_id)
     report.checks.append(reconcile_coverage(bs_rows, ak_rows))
     report.checks.append(reconcile_ohlc(bs_rows, ak_rows))
     report.checks.append(reconcile_volume(bs_rows, ak_rows))
     report.checks.append(reconcile_amount(bs_rows, ak_rows))
-    report.checks.append(reconcile_dividends(actions, ak_dividend_rows, range_start=range_start, range_end=range_end))
-    report.checks.append(reconcile_preclose(bs_rows, actions, sessions))
+    report.checks.append(reconcile_dividends(
+        actions, ak_dividend_rows,
+        range_start=range_start, range_end=range_end,
+        supplemented_ex_dates=supplemented_ex_dates,
+    ))
+    report.checks.append(reconcile_preclose(bs_rows, actions, sessions, reference_bases))
     report.checks.append(reconcile_signal_vs_qfq(sessions, factors, qfq_rows, range_end=range_end))
     return report
 
